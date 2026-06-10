@@ -11,8 +11,8 @@ android {
         applicationId = "com.example.placarbotao"
         minSdk = 24
         targetSdk = 36
-        versionCode = 1
-        versionName = "1.0"
+        versionCode = 4
+        versionName = "4.0"
     }
 
     buildTypes {
@@ -82,4 +82,25 @@ dependencies {
   implementation(libs.androidx.navigation3.runtime)
   implementation(libs.androidx.lifecycle.viewmodel.navigation3)
   implementation(libs.kotlinx.serialization.json)
+  implementation(libs.coil.compose)
+}
+
+val buildDirFile = layout.buildDirectory.asFile.get()
+val versionCode = android.defaultConfig.versionCode ?: 1
+
+tasks.register("renameApk") {
+    val bDir = buildDirFile
+    val vCode = versionCode
+    doLast {
+        val apkFile = File(bDir, "outputs/apk/debug/app-debug.apk")
+        if (apkFile.exists()) {
+            val destination = File(bDir, "outputs/apk/debug/placar_botao_v${vCode}.apk")
+            apkFile.copyTo(destination, overwrite = true)
+            println("APK copiado e renomeado para: ${destination.absolutePath}")
+        }
+    }
+}
+
+tasks.matching { it.name == "assembleDebug" }.all {
+    finalizedBy("renameApk")
 }

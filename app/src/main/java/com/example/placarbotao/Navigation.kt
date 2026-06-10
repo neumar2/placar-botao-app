@@ -21,13 +21,22 @@ fun MainNavigation() {
         entryProvider = entryProvider {
             entry<Main> {
                 MainScreen(
-                    onItemClick = { navKey -> backStack.add(navKey) },
+                    onNavigateToSetup = { backStack.add(Setup) },
+                    onNavigateToTournament = { backStack.add(Tournament) },
+                    onNavigateToTeamEditor = { backStack.add(TeamEditor) },
+                    onNavigateToSettings = { backStack.add(AppSettings) },
                     modifier = Modifier.safeDrawingPadding().padding(16.dp)
                 )
             }
-            entry<Settings> {
+            entry<Setup> {
                 SetupScreen(
                     onNavigate = { navKey -> backStack.add(navKey) },
+                    onBack = { backStack.removeLastOrNull() },
+                    modifier = Modifier.safeDrawingPadding().padding(16.dp)
+                )
+            }
+            entry<AppSettings> {
+                SettingsScreen(
                     onBack = { backStack.removeLastOrNull() },
                     modifier = Modifier.safeDrawingPadding().padding(16.dp)
                 )
@@ -47,6 +56,7 @@ fun MainNavigation() {
             }
             entry<Tournament> {
                 TournamentScreen(
+                    onNavigate = { navKey -> backStack.add(navKey) },
                     onBack = { backStack.removeLastOrNull() },
                     modifier = Modifier.safeDrawingPadding().padding(16.dp)
                 )

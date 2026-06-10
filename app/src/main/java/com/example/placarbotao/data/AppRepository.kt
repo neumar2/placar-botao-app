@@ -19,6 +19,16 @@ class AppRepository(context: Context) {
     private val KEY_CUSTOM_TEAMS = "custom_teams"
     private val KEY_MATCH_HISTORY = "match_history"
     private val KEY_ACTIVE_TOURNAMENT = "active_tournament"
+    private val KEY_APP_THEME = "app_theme"
+
+    // --- APP SETTINGS ---
+    fun getAppTheme(): String {
+        return prefs.getString(KEY_APP_THEME, "DARK_NEON") ?: "DARK_NEON"
+    }
+
+    fun setAppTheme(theme: String) {
+        prefs.edit().putString(KEY_APP_THEME, theme).apply()
+    }
 
     // --- CUSTOM TEAMS ---
     fun getCustomTeams(): List<Team> {
@@ -86,5 +96,28 @@ class AppRepository(context: Context) {
         } else {
             prefs.edit().putString(KEY_ACTIVE_TOURNAMENT, json.encodeToString(tournament)).apply()
         }
+    }
+
+    // --- HIDDEN TEAMS (for hiding/deleting default teams) ---
+    private val KEY_HIDDEN_TEAMS = "hidden_team_ids"
+
+    fun getHiddenTeamIds(): Set<String> {
+        return prefs.getStringSet(KEY_HIDDEN_TEAMS, emptySet())?.toSet() ?: emptySet()
+    }
+
+    fun hideTeam(teamId: String) {
+        val current = getHiddenTeamIds().toMutableSet()
+        current.add(teamId)
+        prefs.edit().putStringSet(KEY_HIDDEN_TEAMS, current).apply()
+    }
+
+    fun restoreAllHiddenTeams() {
+        prefs.edit().remove(KEY_HIDDEN_TEAMS).apply()
+    }
+
+    // Override getAllTeams to exclude hidden ones
+    fun getVisibleTeams(): List<Team> {
+        val hidden = getHiddenTeamIds()
+        return DefaultTeams.list.filter { it.id !in hidden } + getCustomTeams()
     }
 }

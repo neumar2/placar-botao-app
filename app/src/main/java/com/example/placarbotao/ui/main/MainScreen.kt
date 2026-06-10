@@ -11,126 +11,127 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.navigation3.runtime.NavKey
-import com.example.placarbotao.*
-import com.example.placarbotao.theme.NeonBlue
-import com.example.placarbotao.theme.NeonLime
+import com.example.placarbotao.theme.*
 
 @Composable
 fun MainScreen(
-    onItemClick: (NavKey) -> Unit,
+    onNavigateToSetup: () -> Unit,
+    onNavigateToTournament: () -> Unit,
+    onNavigateToTeamEditor: () -> Unit,
+    onNavigateToSettings: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     Column(
         modifier = modifier
             .fillMaxSize()
             .background(MaterialTheme.colorScheme.background)
+            .padding(horizontal = 24.dp)
             .verticalScroll(rememberScrollState()),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center
+        horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        Spacer(modifier = Modifier.height(24.dp))
-
-        // Title Block
-        Text(
-            text = "⚽ PLACAR BOTÃO",
-            fontSize = 32.sp,
-            fontWeight = FontWeight.Bold,
-            color = NeonLime,
-            letterSpacing = 2.sp,
-            textAlign = TextAlign.Center
-        )
+        Spacer(modifier = Modifier.height(64.dp))
         
+        // Logo Limpa
         Text(
-            text = "FUTEBOL DE MESA PREMIUM",
+            text = "PLACAR BOTÃO",
+            fontSize = 32.sp,
+            fontWeight = FontWeight.Black,
+            color = MaterialTheme.colorScheme.onBackground,
+            letterSpacing = 2.sp
+        )
+        Text(
+            text = "PRO EDITION",
             fontSize = 12.sp,
-            fontWeight = FontWeight.Medium,
-            color = NeonBlue,
-            letterSpacing = 3.sp,
-            modifier = Modifier.padding(top = 4.dp),
-            textAlign = TextAlign.Center
+            fontWeight = FontWeight.SemiBold,
+            color = MaterialTheme.colorScheme.primary,
+            letterSpacing = 4.sp,
+            modifier = Modifier.padding(top = 4.dp, bottom = 48.dp)
         )
 
-        Spacer(modifier = Modifier.height(40.dp))
-
-        // Menu Options
-        MenuCard(
-            title = "⚽ Partida Rápida",
-            description = "Placar, cronômetro configurável, shot clock e comandos por voz.",
-            color = NeonLime,
-            onClick = { onItemClick(Settings) }
+        // Menu Itens Premium
+        PremiumMenuCard(
+            title = "Partida Rápida",
+            subtitle = "Configurar times e tempo",
+            icon = "⚽",
+            onClick = onNavigateToSetup
         )
 
-        MenuCard(
-            title = "🏆 Modo Torneio",
-            description = "Chaveamento mata-mata automático com 4, 8 ou 16 times.",
-            color = NeonBlue,
-            onClick = { onItemClick(Tournament) }
+        PremiumMenuCard(
+            title = "Torneio",
+            subtitle = "Mata-mata automático",
+            icon = "🏆",
+            onClick = onNavigateToTournament
         )
 
-        MenuCard(
-            title = "🎨 Editor de Times",
-            description = "Crie times personalizados, escolha cores exclusivas e brasões.",
-            color = Color(0xFFE040FB),
-            onClick = { onItemClick(TeamEditor) }
+        PremiumMenuCard(
+            title = "Clubes",
+            subtitle = "Personalizar e gerenciar",
+            icon = "🛡️",
+            onClick = onNavigateToTeamEditor
         )
 
-        MenuCard(
-            title = "📊 Histórico & Estatísticas",
-            description = "Veja súmulas de jogos anteriores e estatísticas gerais dos times.",
-            color = Color(0xFF00E676),
-            onClick = { onItemClick(Stats) }
+        PremiumMenuCard(
+            title = "Configurações",
+            subtitle = "Ajustes do aplicativo",
+            icon = "⚙️",
+            onClick = onNavigateToSettings
         )
 
-        Spacer(modifier = Modifier.height(24.dp))
+        Spacer(modifier = Modifier.height(32.dp))
     }
 }
 
 @Composable
-private fun MenuCard(
+fun PremiumMenuCard(
     title: String,
-    description: String,
-    color: Color,
+    subtitle: String,
+    icon: String,
     onClick: () -> Unit
 ) {
-    Card(
+    Surface(
         modifier = Modifier
             .fillMaxWidth()
             .padding(vertical = 8.dp)
             .clip(RoundedCornerShape(16.dp))
-            .clickable { onClick() },
-        shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surface
-        ),
-        border = CardDefaults.outlinedCardBorder().copy(
-            brush = Brush.horizontalGradient(listOf(color.copy(alpha = 0.6f), color.copy(alpha = 0.1f)))
-        )
+            .clickable(onClick = onClick),
+        color = MaterialTheme.colorScheme.surface,
+        tonalElevation = 2.dp
     ) {
-        Column(
+        Row(
             modifier = Modifier
-                .padding(20.dp)
                 .fillMaxWidth()
+                .padding(20.dp),
+            verticalAlignment = Alignment.CenterVertically
         ) {
-            Text(
-                text = title,
-                fontSize = 20.sp,
-                fontWeight = FontWeight.Bold,
-                color = color
-            )
-            Spacer(modifier = Modifier.height(6.dp))
-            Text(
-                text = description,
-                fontSize = 14.sp,
-                color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f),
-                lineHeight = 20.sp
-            )
+            Box(
+                modifier = Modifier
+                    .size(48.dp)
+                    .clip(RoundedCornerShape(12.dp))
+                    .background(MaterialTheme.colorScheme.background),
+                contentAlignment = Alignment.Center
+            ) {
+                Text(text = icon, fontSize = 24.sp)
+            }
+            
+            Spacer(modifier = Modifier.width(16.dp))
+            
+            Column {
+                Text(
+                    text = title,
+                    fontSize = 18.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.onBackground
+                )
+                Text(
+                    text = subtitle,
+                    fontSize = 14.sp,
+                    color = PremiumTextMuted
+                )
+            }
         }
     }
 }

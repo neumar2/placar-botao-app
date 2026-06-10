@@ -1,12 +1,14 @@
 package com.example.placarbotao.ui
 
+import android.widget.Toast
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -16,6 +18,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -24,6 +27,7 @@ import com.example.placarbotao.Game
 import com.example.placarbotao.data.AppRepository
 import com.example.placarbotao.model.Team
 import com.example.placarbotao.theme.*
+import com.example.placarbotao.ui.components.TeamCrest
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -34,20 +38,25 @@ fun SetupScreen(
 ) {
     val context = LocalContext.current
     val repository = remember { AppRepository(context) }
-    val teams = remember { repository.getAllTeams() }
+    val teams = remember { repository.getVisibleTeams() }
 
-    var selectedHomeTeam by remember { mutableStateOf(teams.firstOrNull { it.id == "se-bra" } ?: teams.first()) }
-    var selectedAwayTeam by remember { mutableStateOf(teams.firstOrNull { it.id == "se-arg" } ?: teams.last()) }
+    var selectedHomeTeam by remember { mutableStateOf(teams.firstOrNull { it.id == "br-fla" } ?: teams.first()) }
+    var selectedAwayTeam by remember { mutableStateOf(teams.firstOrNull { it.id == "br-pal" } ?: teams.last()) }
 
-    var durationMinutes by remember { mutableIntStateOf(10) }
+    var durationText by remember { mutableStateOf("10") }
     var isTwoHalves by remember { mutableStateOf(true) }
-    var maxGoals by remember { mutableIntStateOf(0) } // 0 = Sem limite
+    var maxGoalsText by remember { mutableStateOf("0") }
     var hasShotClock by remember { mutableStateOf(false) }
-    var shotClockSeconds by remember { mutableIntStateOf(30) }
-    var hasVoice by remember { mutableStateOf(false) }
+    var shotClockText by remember { mutableStateOf("30") }
     var hasSound by remember { mutableStateOf(true) }
 
-    // Dialogs de seleção de times
+    val defaultStadiums = listOf(
+        "Maracanã", "Morumbi", "Allianz Parque", "Neo Química Arena", "Mineirão", "Arena do Grêmio", "Beira-Rio",
+        "Santiago Bernabéu", "Camp Nou", "Wembley", "Old Trafford", "Anfield", "San Siro", "Parc des Princes"
+    )
+    var selectedStadium by remember { mutableStateOf(defaultStadiums.first()) }
+    var showStadiumSelector by remember { mutableStateOf(false) }
+
     var showHomeSelector by remember { mutableStateOf(false) }
     var showAwaySelector by remember { mutableStateOf(false) }
 
@@ -62,12 +71,12 @@ fun SetupScreen(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(vertical = 12.dp),
+                .padding(vertical = 12.dp, horizontal = 16.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             Text(
                 text = "⬅ Voltar",
-                color = NeonBlue,
+                color = MaterialTheme.colorScheme.primary,
                 fontSize = 16.sp,
                 fontWeight = FontWeight.Bold,
                 modifier = Modifier
@@ -79,7 +88,7 @@ fun SetupScreen(
                 text = "NOVA PARTIDA",
                 fontSize = 18.sp,
                 fontWeight = FontWeight.Bold,
-                color = NeonLime,
+                color = MaterialTheme.colorScheme.onBackground,
                 letterSpacing = 1.sp
             )
             Spacer(modifier = Modifier.weight(1.2f))
@@ -91,13 +100,12 @@ fun SetupScreen(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 8.dp),
+                .padding(horizontal = 16.dp),
             horizontalArrangement = Arrangement.SpaceEvenly,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            // Time da Casa
             TeamSelectionCard(
-                label = "CASA (LEFT)",
+                label = "CASA",
                 team = selectedHomeTeam,
                 onClick = { showHomeSelector = true },
                 modifier = Modifier.weight(1f)
@@ -105,15 +113,14 @@ fun SetupScreen(
 
             Text(
                 text = "VS",
-                fontSize = 24.sp,
+                fontSize = 20.sp,
                 fontWeight = FontWeight.Black,
-                color = NeonBlue,
-                modifier = Modifier.padding(horizontal = 16.dp)
+                color = PremiumTextMuted,
+                modifier = Modifier.padding(horizontal = 12.dp)
             )
 
-            // Time Visitante
             TeamSelectionCard(
-                label = "VISITANTE (RIGHT)",
+                label = "VISITA",
                 team = selectedAwayTeam,
                 onClick = { showAwaySelector = true },
                 modifier = Modifier.weight(1f)
@@ -126,226 +133,151 @@ fun SetupScreen(
         Card(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 8.dp),
+                .padding(horizontal = 16.dp),
             colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-            shape = RoundedCornerShape(16.dp)
+            shape = RoundedCornerShape(16.dp),
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
         ) {
             Column(modifier = Modifier.padding(16.dp)) {
                 Text(
                     text = "Regras e Duração",
-                    fontSize = 18.sp,
+                    fontSize = 16.sp,
                     fontWeight = FontWeight.Bold,
-                    color = NeonLime,
+                    color = MaterialTheme.colorScheme.onBackground,
                     modifier = Modifier.padding(bottom = 16.dp)
                 )
 
-                // Duração do tempo
-                Text(
-                    text = "Duração do tempo: $durationMinutes minutos",
-                    fontSize = 14.sp,
-                    fontWeight = FontWeight.SemiBold
-                )
-                Slider(
-                    value = durationMinutes.toFloat(),
-                    onValueChange = { durationMinutes = it.toInt() },
-                    valueRange = 1f..30f,
-                    steps = 29,
-                    colors = SliderDefaults.colors(
-                        thumbColor = NeonLime,
-                        activeTrackColor = NeonLime
-                    )
+                OutlinedTextField(
+                    value = durationText,
+                    onValueChange = { durationText = it },
+                    label = { Text("Duração do tempo (minutos)") },
+                    singleLine = true,
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                    colors = OutlinedTextFieldDefaults.colors(
+                        focusedBorderColor = MaterialTheme.colorScheme.primary,
+                        focusedLabelColor = MaterialTheme.colorScheme.primary,
+                        unfocusedBorderColor = MaterialTheme.colorScheme.outline
+                    ),
+                    modifier = Modifier.fillMaxWidth()
                 )
 
-                // Dividir em tempos
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(vertical = 8.dp),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Column {
-                        Text(text = "Dividir em 2 tempos", fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
-                        Text(
-                            text = "Pausa e inverte lados na metade",
-                            fontSize = 11.sp,
-                            color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.5f)
-                        )
-                    }
-                    Switch(
-                        checked = isTwoHalves,
-                        onCheckedChange = { isTwoHalves = it },
-                        colors = SwitchDefaults.colors(checkedThumbColor = NeonLime, checkedTrackColor = NeonLime.copy(alpha = 0.5f))
-                    )
-                }
+                Spacer(modifier = Modifier.height(12.dp))
+
+                PremiumSwitchRow(
+                    title = "Dividir em 2 tempos",
+                    subtitle = "Pausa e inverte lados na metade",
+                    checked = isTwoHalves,
+                    onCheckedChange = { isTwoHalves = it }
+                )
 
                 HorizontalDivider(color = MaterialTheme.colorScheme.outline, modifier = Modifier.padding(vertical = 8.dp))
 
-                // Limite de gols
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(vertical = 8.dp),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Column {
-                        Text(text = "Limite de Gols", fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
-                        Text(
-                            text = "Fim de jogo se atingir este limite",
-                            fontSize = 11.sp,
-                            color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.5f)
-                        )
-                    }
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        listOf(0, 3, 5).forEach { valGoal ->
-                            Text(
-                                text = if (valGoal == 0) "Sem" else "$valGoal",
-                                fontSize = 13.sp,
-                                fontWeight = FontWeight.Bold,
-                                color = if (maxGoals == valGoal) NeonLime else MaterialTheme.colorScheme.onSurface,
-                                modifier = Modifier
-                                    .padding(horizontal = 6.dp)
-                                    .border(
-                                        width = 1.dp,
-                                        color = if (maxGoals == valGoal) NeonLime else MaterialTheme.colorScheme.outline,
-                                        shape = RoundedCornerShape(4.dp)
-                                    )
-                                    .clickable { maxGoals = valGoal }
-                                    .padding(horizontal = 8.dp, vertical = 4.dp)
-                            )
-                        }
-                    }
-                }
+                OutlinedTextField(
+                    value = maxGoalsText,
+                    onValueChange = { maxGoalsText = it },
+                    label = { Text("Limite de gols (0 para ilimitado)") },
+                    singleLine = true,
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                    colors = OutlinedTextFieldDefaults.colors(
+                        focusedBorderColor = MaterialTheme.colorScheme.primary,
+                        focusedLabelColor = MaterialTheme.colorScheme.primary,
+                        unfocusedBorderColor = MaterialTheme.colorScheme.outline
+                    ),
+                    modifier = Modifier.fillMaxWidth()
+                )
 
                 HorizontalDivider(color = MaterialTheme.colorScheme.outline, modifier = Modifier.padding(vertical = 8.dp))
 
-                // Cronômetro de lance (Shot Clock)
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(vertical = 8.dp),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Column {
-                        Text(text = "Tempo de Lance (Shot Clock)", fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
-                        Text(
-                            text = "Limite de tempo por jogada",
-                            fontSize = 11.sp,
-                            color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.5f)
-                        )
-                    }
-                    Switch(
-                        checked = hasShotClock,
-                        onCheckedChange = { hasShotClock = it },
-                        colors = SwitchDefaults.colors(checkedThumbColor = NeonLime, checkedTrackColor = NeonLime.copy(alpha = 0.5f))
-                    )
-                }
+                PremiumSwitchRow(
+                    title = "Tempo de Lance (Shot Clock)",
+                    subtitle = "Limite de tempo por jogada",
+                    checked = hasShotClock,
+                    onCheckedChange = { hasShotClock = it }
+                )
 
                 if (hasShotClock) {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(vertical = 4.dp),
-                        horizontalArrangement = Arrangement.End
-                    ) {
-                        listOf(15, 30, 45).forEach { sec ->
-                            Text(
-                                text = "${sec}s",
-                                fontSize = 12.sp,
-                                fontWeight = FontWeight.Bold,
-                                color = if (shotClockSeconds == sec) NeonLime else MaterialTheme.colorScheme.onSurface,
-                                modifier = Modifier
-                                    .padding(horizontal = 4.dp)
-                                    .border(
-                                        width = 1.dp,
-                                        color = if (shotClockSeconds == sec) NeonLime else MaterialTheme.colorScheme.outline,
-                                        shape = RoundedCornerShape(4.dp)
-                                    )
-                                    .clickable { shotClockSeconds = sec }
-                                    .padding(horizontal = 8.dp, vertical = 4.dp)
-                            )
-                        }
-                    }
+                    Spacer(modifier = Modifier.height(8.dp))
+                    OutlinedTextField(
+                        value = shotClockText,
+                        onValueChange = { shotClockText = it },
+                        label = { Text("Segundos por lance") },
+                        singleLine = true,
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                        colors = OutlinedTextFieldDefaults.colors(
+                            focusedBorderColor = MaterialTheme.colorScheme.primary,
+                            focusedLabelColor = MaterialTheme.colorScheme.primary,
+                            unfocusedBorderColor = MaterialTheme.colorScheme.outline
+                        ),
+                        modifier = Modifier.fillMaxWidth()
+                    )
                 }
 
                 HorizontalDivider(color = MaterialTheme.colorScheme.outline, modifier = Modifier.padding(vertical = 8.dp))
 
-                // Som
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(vertical = 8.dp),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text(text = "Efeitos Sonoros (Apitos/Gols)", fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
-                    Switch(
-                        checked = hasSound,
-                        onCheckedChange = { hasSound = it },
-                        colors = SwitchDefaults.colors(checkedThumbColor = NeonLime, checkedTrackColor = NeonLime.copy(alpha = 0.5f))
-                    )
-                }
+                PremiumSwitchRow(
+                    title = "Efeitos Sonoros",
+                    subtitle = "Apitos e sons de gol",
+                    checked = hasSound,
+                    onCheckedChange = { hasSound = it }
+                )
 
-                // Voz
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(vertical = 8.dp),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Column {
-                        Text(text = "Controle por Voz (Hands-free)", fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
-                        Text(
-                            text = "Comande 'Gol' ou 'Pausa' falando",
-                            fontSize = 11.sp,
-                            color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.5f)
-                        )
+                HorizontalDivider(color = MaterialTheme.colorScheme.outline, modifier = Modifier.padding(vertical = 8.dp))
+
+                Column(modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp)) {
+                    Text(text = "Estádio", fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onBackground)
+                    Spacer(modifier = Modifier.height(8.dp))
+                    OutlinedButton(
+                        onClick = { showStadiumSelector = true },
+                        modifier = Modifier.fillMaxWidth(),
+                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
+                        colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.onBackground)
+                    ) {
+                        Text(selectedStadium)
                     }
-                    Switch(
-                        checked = hasVoice,
-                        onCheckedChange = { hasVoice = it },
-                        colors = SwitchDefaults.colors(checkedThumbColor = NeonLime, checkedTrackColor = NeonLime.copy(alpha = 0.5f))
-                    )
                 }
             }
         }
 
         Spacer(modifier = Modifier.height(30.dp))
 
-        // BOTÃO DE INICIAR
         Button(
             onClick = {
+                val dur = durationText.toIntOrNull() ?: 10
+                val goals = maxGoalsText.toIntOrNull() ?: 0
+                val clock = shotClockText.toIntOrNull() ?: 30
+
+                if (dur <= 0) {
+                    Toast.makeText(context, "Insira um tempo válido!", Toast.LENGTH_SHORT).show()
+                    return@Button
+                }
+
                 onNavigate(
                     Game(
                         homeTeamId = selectedHomeTeam.id,
                         awayTeamId = selectedAwayTeam.id,
-                        durationMinutes = durationMinutes,
+                        durationMinutes = dur,
                         isTwoHalves = isTwoHalves,
-                        maxGoals = maxGoals,
-                        hasVoice = hasVoice,
+                        maxGoals = goals,
                         hasSound = hasSound,
                         hasShotClock = hasShotClock,
-                        shotClockSeconds = shotClockSeconds
+                        shotClockSeconds = clock,
+                        stadiumName = selectedStadium
                     )
                 )
             },
             modifier = Modifier
                 .fillMaxWidth()
                 .height(56.dp)
-                .padding(horizontal = 8.dp),
-            colors = ButtonDefaults.buttonColors(containerColor = NeonLime, contentColor = Color.Black),
-            shape = RoundedCornerShape(16.dp)
+                .padding(horizontal = 16.dp),
+            colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary, contentColor = Color.White),
+            shape = RoundedCornerShape(12.dp)
         ) {
-            Text(text = "INICIAR PARTIDA ⚽", fontSize = 18.sp, fontWeight = FontWeight.Black)
+            Text(text = "INICIAR PARTIDA ⚽", fontSize = 16.sp, fontWeight = FontWeight.Bold)
         }
 
         Spacer(modifier = Modifier.height(40.dp))
     }
 
-    // Modal de seleção de time da Casa
     if (showHomeSelector) {
         TeamSelectorDialog(
             teams = teams,
@@ -358,7 +290,6 @@ fun SetupScreen(
         )
     }
 
-    // Modal de seleção de time Visitante
     if (showAwaySelector) {
         TeamSelectorDialog(
             teams = teams,
@@ -370,6 +301,69 @@ fun SetupScreen(
             }
         )
     }
+
+    if (showStadiumSelector) {
+        AlertDialog(
+            onDismissRequest = { showStadiumSelector = false },
+            title = { Text(text = "Escolha o Estádio", fontSize = 18.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onBackground) },
+            text = {
+                Column(modifier = Modifier.fillMaxWidth().height(300.dp).verticalScroll(rememberScrollState())) {
+                    defaultStadiums.forEach { stadium ->
+                        Text(
+                            text = stadium,
+                            fontSize = 16.sp,
+                            color = MaterialTheme.colorScheme.onBackground,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clickable {
+                                    selectedStadium = stadium
+                                    showStadiumSelector = false
+                                }
+                                .padding(vertical = 12.dp, horizontal = 8.dp)
+                        )
+                        HorizontalDivider(color = MaterialTheme.colorScheme.outline)
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { showStadiumSelector = false }) {
+                    Text("Cancelar", color = MaterialTheme.colorScheme.error)
+                }
+            },
+            containerColor = MaterialTheme.colorScheme.surface,
+            shape = RoundedCornerShape(16.dp)
+        )
+    }
+}
+
+@Composable
+fun PremiumSwitchRow(title: String, subtitle: String, checked: Boolean, onCheckedChange: (Boolean) -> Unit) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(vertical = 8.dp),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Column(modifier = Modifier.weight(1f)) {
+            Text(text = title, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onBackground)
+            Text(
+                text = subtitle,
+                fontSize = 12.sp,
+                color = PremiumTextMuted
+            )
+        }
+        Switch(
+            checked = checked,
+            onCheckedChange = onCheckedChange,
+            colors = SwitchDefaults.colors(
+                checkedThumbColor = Color.White,
+                checkedTrackColor = MaterialTheme.colorScheme.primary,
+                uncheckedThumbColor = PremiumTextMuted,
+                uncheckedTrackColor = PremiumOutline
+            )
+        )
+    }
 }
 
 @Composable
@@ -379,49 +373,49 @@ private fun TeamSelectionCard(
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val teamBg = Color(android.graphics.Color.parseColor(team.primaryColor)).copy(alpha = 0.15f)
-    val teamBorder = Color(android.graphics.Color.parseColor(team.primaryColor))
+    val teamColor = try { Color(android.graphics.Color.parseColor(team.primaryColor)) } catch(e: Exception) { PremiumOutline }
 
     Column(
         modifier = modifier
-            .clip(RoundedCornerShape(16.dp))
-            .background(teamBg)
-            .border(width = 2.dp, color = teamBorder, shape = RoundedCornerShape(16.dp))
-            .clickable { onClick() }
+            .clip(RoundedCornerShape(12.dp))
+            .background(MaterialTheme.colorScheme.surface)
+            .border(1.dp, MaterialTheme.colorScheme.outline, RoundedCornerShape(12.dp))
+            .clickable(onClick = onClick)
             .padding(16.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         Text(
             text = label,
-            fontSize = 11.sp,
+            fontSize = 10.sp,
             fontWeight = FontWeight.Bold,
-            color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
+            color = PremiumTextMuted,
+            modifier = Modifier.padding(bottom = 8.dp)
         )
+        
+        Box(
+            modifier = Modifier
+                .size(64.dp)
+                .clip(RoundedCornerShape(8.dp))
+                .background(teamColor.copy(alpha = 0.1f))
+                .border(1.dp, teamColor.copy(alpha = 0.3f), RoundedCornerShape(8.dp)),
+            contentAlignment = Alignment.Center
+        ) {
+            TeamCrest(team = team, size = 48.dp, emojiPercent = 0.6f)
+        }
+        
         Spacer(modifier = Modifier.height(12.dp))
         Text(
-            text = team.emblem,
-            fontSize = 44.sp,
-            textAlign = TextAlign.Center
-        )
-        Spacer(modifier = Modifier.height(8.dp))
-        Text(
             text = team.name,
-            fontSize = 18.sp,
+            fontSize = 14.sp,
             fontWeight = FontWeight.Bold,
-            color = MaterialTheme.colorScheme.onSurface,
-            maxLines = 1,
-            textAlign = TextAlign.Center
-        )
-        Spacer(modifier = Modifier.height(4.dp))
-        Text(
-            text = team.category.uppercase(),
-            fontSize = 10.sp,
-            fontWeight = FontWeight.SemiBold,
-            color = teamBorder
+            color = MaterialTheme.colorScheme.onBackground,
+            textAlign = TextAlign.Center,
+            maxLines = 1
         )
     }
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun TeamSelectorDialog(
     teams: List<Team>,
@@ -429,88 +423,32 @@ fun TeamSelectorDialog(
     onDismiss: () -> Unit,
     onSelect: (Team) -> Unit
 ) {
-    val categories = listOf("Todos", "Brasileiro", "Europeu", "Seleção", "Personalizado")
-    var selectedCat by remember { mutableStateOf("Todos") }
-    val filteredTeams = remember(selectedCat, teams) {
-        if (selectedCat == "Todos") teams else teams.filter { it.category == selectedCat }
-    }
-
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(text = title, fontSize = 18.sp, fontWeight = FontWeight.Bold, color = NeonLime) },
+        modifier = Modifier.fillMaxHeight(0.8f).fillMaxWidth(0.95f),
+        title = { Text(text = title, fontSize = 18.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onBackground) },
         text = {
-            Column(modifier = Modifier.fillMaxWidth()) {
-                // Categorias
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(bottom = 12.dp)
-                        .horizontalScroll(rememberScrollState()),
-                    horizontalArrangement = Arrangement.spacedBy(6.dp)
-                ) {
-                    categories.forEach { cat ->
-                        Text(
-                            text = cat,
-                            fontSize = 11.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = if (selectedCat == cat) Color.Black else StadiumWhite,
+            val categories = teams.groupBy { it.category }
+            Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
+                categories.forEach { (category, categoryTeams) ->
+                    Text(
+                        text = category,
+                        fontSize = 14.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.padding(top = 16.dp, bottom = 8.dp)
+                    )
+                    categoryTeams.forEach { team ->
+                        Row(
                             modifier = Modifier
-                                .background(
-                                    color = if (selectedCat == cat) NeonLime else StadiumDarkCard,
-                                    shape = RoundedCornerShape(20.dp)
-                                )
-                                .clickable { selectedCat = cat }
-                                .padding(horizontal = 12.dp, vertical = 6.dp)
-                        )
-                    }
-                }
-
-                // Grid/Lista de Times
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(300.dp)
-                ) {
-                    Column(
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .verticalScroll(rememberScrollState())
-                    ) {
-                        filteredTeams.chunked(2).forEach { rowTeams ->
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.spacedBy(8.dp)
-                            ) {
-                                rowTeams.forEach { team ->
-                                    val itemColor = Color(android.graphics.Color.parseColor(team.primaryColor))
-                                    Row(
-                                        modifier = Modifier
-                                            .weight(1f)
-                                            .padding(vertical = 4.dp)
-                                            .background(
-                                                color = StadiumDarkBg,
-                                                shape = RoundedCornerShape(12.dp)
-                                            )
-                                            .border(width = 1.dp, color = itemColor.copy(alpha = 0.3f), shape = RoundedCornerShape(12.dp))
-                                            .clickable { onSelect(team) }
-                                            .padding(10.dp),
-                                        verticalAlignment = Alignment.CenterVertically
-                                    ) {
-                                        Text(text = team.emblem, fontSize = 24.sp)
-                                        Spacer(modifier = Modifier.width(8.dp))
-                                        Text(
-                                            text = team.name,
-                                            fontSize = 13.sp,
-                                            fontWeight = FontWeight.Bold,
-                                            maxLines = 1,
-                                            color = StadiumWhite
-                                        )
-                                    }
-                                }
-                                if (rowTeams.size < 2) {
-                                    Spacer(modifier = Modifier.weight(1f))
-                                }
-                            }
+                                .fillMaxWidth()
+                                .clickable { onSelect(team) }
+                                .padding(vertical = 8.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            TeamCrest(team = team, size = 32.dp, emojiPercent = 0.8f)
+                            Spacer(modifier = Modifier.width(12.dp))
+                            Text(text = team.name, fontSize = 16.sp, color = MaterialTheme.colorScheme.onBackground)
                         }
                     }
                 }
@@ -518,10 +456,10 @@ fun TeamSelectorDialog(
         },
         confirmButton = {
             TextButton(onClick = onDismiss) {
-                Text(text = "Cancelar", color = NeonRed)
+                Text("Cancelar", color = MaterialTheme.colorScheme.error)
             }
         },
-        containerColor = StadiumDarkCard,
+        containerColor = MaterialTheme.colorScheme.surface,
         shape = RoundedCornerShape(16.dp)
     )
 }
